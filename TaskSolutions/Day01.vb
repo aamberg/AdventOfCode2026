@@ -1,6 +1,4 @@
-﻿Imports System.Windows.Forms.ImageList
-
-Public Class Day01
+﻿Public Class Day01
     Implements IDay
 
     Public Sub ButtonSolutionPart1Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Implements IDay.ButtonSolutionPart1Click
