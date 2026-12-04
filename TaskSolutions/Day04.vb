@@ -1,13 +1,8 @@
-﻿Imports System.Text.RegularExpressions
+﻿Imports System.Runtime.Remoting.Contexts
+Imports System.Text.RegularExpressions
 
 Public Class Day04
     Implements IDay
-
-    Dim colors As New List(Of String)({"r", "o", "y", "g", "b", "v"})
-
-    Public Sub New()
-
-    End Sub
 
     Public Sub ButtonSolutionPart1Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Implements IDay.ButtonSolutionPart1Click
         Dim result As Integer = 0
@@ -27,63 +22,60 @@ Public Class Day04
         Clipboard.SetText(result.ToString())
     End Sub
 
-    Private Function GetLowestPossbileInstructions(ByVal target As String, Optional ByVal input As String = "", Optional ByVal start As Integer = 0) As Integer
-
-        If input = "" Then
-            input = target
-        End If
-
-        Dim length As Integer = target.Length
-        Dim tmpInput As String = input
-        Dim tmpResult As Integer = length
-        Dim curLowest As Integer = length
-
-        For i As Integer = start To length - 1
-            Dim test As String = input.Substring(0, i + 1)
-
-            If test(i) <> "?"c Then
-                If matchTestToOriginal(test, target) Then
-                    Return test.Length
-                End If
-                Continue For
-            End If
-
-            For Each color As String In colors
-                tmpInput = test
-                tmpInput = tmpInput.Remove(i, 1).Insert(i, color)
-                If matchTestToOriginal(tmpInput, target) Then
-                    Return tmpInput.Length
-                End If
-
-                tmpResult = GetLowestPossbileInstructions(target, input.Remove(0, i + 1).Insert(0, tmpInput), start + 1)
-                If tmpResult < curLowest Then
-                    curLowest = tmpResult
-                End If
-            Next
-
-            Exit For
-        Next
-
-        Return curLowest
-    End Function
-
-    Private Function matchTestToOriginal(ByVal test As String, ByVal original As String) As Boolean
-        Dim multiplier As Single = Math.Ceiling(original.Length / test.Length)
-        Dim repeatedTest As String = String.Concat(Enumerable.Repeat(test, multiplier))
-        Dim concatenatedTest As String = repeatedTest.Substring(0, original.Length)
-
-        Dim reg As Regex = New Regex(original.Replace("?", "."))
-        Return reg.IsMatch(concatenatedTest)
-    End Function
-
     Public Sub ButtonSolutionPart2Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Implements IDay.ButtonSolutionPart2Click
-        Dim result As Integer = 0
+        Dim result As Integer
 
-        Dim content As String = New Helpers().ReadInputFile("Day04Part2.txt", "TaskTests")
+        Dim content As String = New Helpers().ReadInputFile("Day04.txt")
         content = content.Replace(vbLf, String.Empty)
 
-        MessageBox.Show("Result = " + result.ToString(), "Solution / Day 04 / Part 1 (Result copied to clipboard)")
+        result = GetLowestPossbileInstructions(content)
+
+        MessageBox.Show("Result = " + result.ToString(), "Solution / Day 04 / Part 2 (Result copied to clipboard)")
         Clipboard.SetText(result.ToString())
     End Sub
+
+    Private Function GetLowestPossbileInstructions(ByVal input As String) As Integer
+        Dim result As Integer = input.Length
+        Dim chunks As String(,)
+        Dim success As Boolean
+        Dim firstValue As String
+
+        For countOfChunks As Integer = 1 To input.Length
+            success = True
+            chunks = New String(countOfChunks, Math.Ceiling(input.Length / countOfChunks)) {}
+
+            For iPosition As Integer = 0 To input.Length - 1
+                Dim chunkIndex As Integer = iPosition Mod countOfChunks
+                Dim chunkPosition As Integer = Math.Floor(iPosition / countOfChunks)
+                chunks(chunkIndex, chunkPosition) = input(iPosition)
+            Next
+
+            For iChunkIndex As Integer = 0 To chunks.GetUpperBound(0)
+                firstValue = Nothing
+                For iChunkPosition As Integer = 0 To chunks.GetUpperBound(1)
+                    If chunks(iChunkIndex, iChunkPosition) Is Nothing Or chunks(iChunkIndex, iChunkPosition) = "?" Then
+                        Continue For
+                    End If
+
+                    If firstValue Is Nothing Then
+                        firstValue = chunks(iChunkIndex, iChunkPosition)
+                        Continue For
+                    End If
+
+                    If Not firstValue.Equals(chunks(iChunkIndex, iChunkPosition)) AndAlso Not chunks(iChunkIndex, iChunkPosition) = "?" Then
+                        success = False
+                        Exit For
+                    End If
+                Next
+            Next
+
+            If success Then
+                Return countOfChunks
+            End If
+
+        Next
+
+        Return result
+    End Function
 
 End Class
